@@ -1,4 +1,4 @@
-# Church Attendance Counter — Architecture
+# Architecture
 
 ## 1. System Overview
 
@@ -38,12 +38,12 @@ flowchart LR
 
 | Component | File | Responsibility |
 |-----------|------|----------------|
-| Frame Capture | [camera/capture.py](camera/capture.py) | OpenCV VideoCapture; configurable FPS (5), resolution (1280x720), warmup |
-| Face Analyzer | [detection/analyzer.py](detection/analyzer.py) | Insightface buffalo_l model; detects faces, produces 512-d L2-normalized embeddings |
-| Deduplication Engine | [matching/deduplicator.py](matching/deduplicator.py) | Cosine similarity matching; running average per face; provisional buffer |
-| Pipeline | [pipeline/processor.py](pipeline/processor.py) | Orchestrates capture → analyze → deduplicate; throttles via process_every_n_frames |
-| Storage | [storage/database.py](storage/database.py) | SQLite sessions table; start_session, update_count, end_session |
-| Web | [web/app.py](web/app.py) | Flask; Start/Stop session; /api/count polled every 2s |
+| Frame Capture | [camera/capture.py](../camera/capture.py) | OpenCV VideoCapture; configurable FPS (5), resolution (1280x720), warmup |
+| Face Analyzer | [detection/analyzer.py](../detection/analyzer.py) | Insightface buffalo_l model; detects faces, produces 512-d L2-normalized embeddings |
+| Deduplication Engine | [matching/deduplicator.py](../matching/deduplicator.py) | Cosine similarity matching; running average per face; provisional buffer |
+| Pipeline | [pipeline/processor.py](../pipeline/processor.py) | Orchestrates capture → analyze → deduplicate; throttles via process_every_n_frames |
+| Storage | [storage/database.py](../storage/database.py) | SQLite sessions table; start_session, update_count, end_session |
+| Web | [web/app.py](../web/app.py) | Flask; Start/Stop session; /api/count polled every 2s |
 
 ## 4. Deduplication Logic (Core)
 
@@ -82,11 +82,11 @@ Each confirmed face (`KnownFace`) maintains a running average of all encodings o
 - **encoding**: L2-normalized mean of raw_encodings
 - Capped at 50 encodings to limit memory growth
 
-This improves stability across angle, lighting, and expression variation. A face captured at an odd angle on first detection will still match when seen from a better angle, because the stored representation converges toward a robust average.
+This improves stability across angle, lighting, and expression variation.
 
 ## 6. Configuration Reference
 
-From [config/default.yaml](config/default.yaml):
+From [config/default.yaml](../config/default.yaml):
 
 | Section | Key | Default | Notes |
 |---------|-----|---------|------|
@@ -105,18 +105,18 @@ From [config/default.yaml](config/default.yaml):
 
 ## 7. Modes and Entry Points
 
-**Web mode** (`uv run python main.py --mode web`):
+**Web mode** (`uv run python main.py run --mode web`):
 - Flask dashboard serves the UI
 - Start Session launches the pipeline in a background thread
 - `display_video=False` — cv2.imshow requires the main thread; web runs the pipeline in a worker
 - Dashboard polls `/api/count` every 2 seconds for live count
 
-**Standalone mode** (`uv run python main.py --mode standalone`):
+**Standalone mode** (`uv run python main.py run --mode standalone`):
 - Pipeline runs in the foreground
 - `display_video` from config; OpenCV window shows live feed with bounding boxes
 - Session starts immediately; Ctrl+C or stop ends it
 
-**macOS camera:** `OPENCV_AVFOUNDATION_SKIP_AUTH=1` is set at startup so the camera can open from worker threads. Grant camera permission in System Settings → Privacy & Security → Camera before starting a session.
+**macOS camera:** Grant camera permission in System Settings → Privacy & Security → Camera before starting a session.
 
 ## 8. Data Flow Summary
 

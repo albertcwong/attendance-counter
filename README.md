@@ -38,7 +38,12 @@ uv run python main.py run --camera-name "Logitech" --mode standalone
 
 ## Configuration
 
-Edit `config/default.yaml` for camera, analyzer, and matching parameters. Set `camera.camera_name` (e.g. `"Logitech"`) to match by name instead of index. Matching uses cosine similarity: `match_threshold` (default 0.35) = same person, `rejection_threshold` (default 0.20) = definitely new. Run with `LOG_LEVEL=DEBUG` to tune thresholds.
+Edit `config/default.yaml` for camera, analyzer, and matching parameters. See [docs/architecture.md](docs/architecture.md) for full configuration reference.
+
+## Documentation
+
+- [Architecture](docs/architecture.md) — Components, deduplication logic, data flow
+- [Debugging](docs/debugging.md) — Duplicate counts, camera issues, tuning Set `camera.camera_name` (e.g. `"Logitech"`) to match by name instead of index. Matching uses cosine similarity: `match_threshold` (default 0.35) = same person, `rejection_threshold` (default 0.20) = definitely new. Run with `LOG_LEVEL=DEBUG` to tune thresholds.
 
 ## Testing
 
