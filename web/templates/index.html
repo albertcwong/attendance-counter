@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Church Attendance Counter</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+    .count { font-size: 4rem; font-weight: bold; text-align: center; margin: 2rem 0; }
+    .controls { display: flex; gap: 1rem; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; }
+    button { padding: 0.5rem 1rem; font-size: 1rem; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    input[type="text"] { padding: 0.5rem; font-size: 1rem; width: 200px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 0.5rem; text-align: left; border-bottom: 1px solid #ddd; }
+    .status { color: #666; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <h1>Church Attendance Counter</h1>
+  <div class="count" id="count">—</div>
+  <div class="status" id="status"></div>
+  <div class="controls">
+    <input type="text" id="serviceName" placeholder="Service name" value="Sunday Service">
+    <button id="startBtn" onclick="startSession()">Start Session</button>
+    <button id="stopBtn" onclick="stopSession()" disabled>Stop Session</button>
+  </div>
+  <h2>Session History</h2>
+  <table>
+    <thead>
+      <tr><th>Date</th><th>Service</th><th>Count</th><th>Start</th><th>End</th></tr>
+    </thead>
+    <tbody id="history"></tbody>
+  </table>
+
+  <script>
+    function renderCount(data) {
+      const el = document.getElementById('count');
+      const status = document.getElementById('status');
+      if (data.active) {
+        el.textContent = data.count;
+        status.textContent = 'Session active';
+      } else {
+        el.textContent = data.count ?? '—';
+        status.textContent = '';
+      }
+    }
+
+    function pollCount() {
+      fetch('/api/count')
+        .then(r => r.json())
+        .then(renderCount)
+        .catch(() => {});
+    }
+
+    function startSession() {
+      const name = document.getElementById('serviceName').value || 'Sunday Service';
+      fetch('/api/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ service_name: name })
+      })
+        .then(r => r.json())
+        .then(data => {
+          if (data.error) alert(data.error);
+          else {
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            pollCount();
+          }
+        });
+    }
+
+    function stopSession() {
+      fetch('/api/stop', { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+          if (data.error) alert(data.error);
+          else {
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            renderCount({ count: data.final_count, active: false });
+            loadHistory();
+          }
+        });
+    }
+
+    function renderHistory(sessions) {
+      const tbody = document.getElementById('history');
+      tbody.innerHTML = sessions.map(s =>
+        `<tr><td>${s.date}</td><td>${s.service}</td><td>${s.count}</td><td>${s.start}</td><td>${s.end || '—'}</td></tr>`
+      ).join('');
+    }
+
+    function loadHistory() {
+      fetch('/api/history')
+        .then(r => r.json())
+        .then(renderHistory);
+    }
+
+    renderHistory({{ sessions | tojson }});
+    pollCount();
+    setInterval(pollCount, 2000);
+  </script>
+</body>
+</html>
